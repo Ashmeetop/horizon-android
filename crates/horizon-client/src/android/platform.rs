@@ -470,15 +470,16 @@ pub fn active() -> bool {
 }
 
 pub fn finish() {
-    with_context(|env, activity| {
-        let method = if crate::host_handoff::get().embedded() {
-            "finishAndRemoveTask"
-        } else {
-            "finish"
-        };
-        env.call_method(activity, method, "()V", &[])?;
+    with_context(|env, _activity| {
+        let _ = env.call_static_method(
+            "java/lang/System",
+            "exit",
+            "(I)V",
+            &[JValue::Int(0)],
+        );
         Ok(())
     });
+    std::process::exit(0);
 }
 
 /// The game grabs or releases the pointer. With the host's controls, the grab is also
@@ -488,6 +489,18 @@ pub fn capture_mouse(capture: bool) -> bool {
     if host_controls {
         crate::host_handoff::note_capture(capture);
     }
+    if !crate::keyboard_mouse_input() {
+        return false;
+    }
+    with_context(|env, activity| {
+        let _ = env.call_method(
+            activity,
+            "onGrabStateChanged",
+            "(Z)V",
+            &[JValue::Bool(u8::from(capture))],
+        );
+        Ok(())
+    });
     request_pointer_capture(capture) || host_controls
 }
 

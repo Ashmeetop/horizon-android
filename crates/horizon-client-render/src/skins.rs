@@ -614,7 +614,9 @@ pub fn cape(textures: &Textures) -> Option<String> {
 pub fn offline_cape() -> Option<&'static [u8]> {
     static CAPE: std::sync::OnceLock<Option<Vec<u8>>> = std::sync::OnceLock::new();
     CAPE.get_or_init(|| {
-        let path = std::env::var_os("HORIZON_OFFLINE_CAPE").filter(|p| !p.is_empty())?;
+        let path = std::env::var_os("HYPER_HORIZON_CAPE_PATH")
+            .or_else(|| std::env::var_os("HORIZON_OFFLINE_CAPE"))
+            .filter(|p| !p.is_empty())?;
         let image = std::fs::read(&path)
             .map_err(|e| e.to_string())
             .and_then(|bytes| crate::hud::decode_bytes(&bytes).map_err(|e| e.to_string()))
@@ -626,14 +628,16 @@ pub fn offline_cape() -> Option<&'static [u8]> {
     .as_deref()
 }
 
-/// The skin the launcher gives an offline name (`HORIZON_OFFLINE_SKIN`, a
+/// The skin the launcher gives an offline name (`HYPER_HORIZON_SKIN_PATH` or `HORIZON_OFFLINE_SKIN`, a
 /// PNG's path, and `HORIZON_OFFLINE_SKIN_MODEL`, `classic` or `slim`;
 /// launcher/src/skins.rs): its 64x64 RGBA as `process_legacy_skin` lays it
 /// out, and whether it is slim. Read once.
 pub fn offline_skin() -> Option<&'static (Vec<u8>, bool)> {
     static SKIN: std::sync::OnceLock<Option<(Vec<u8>, bool)>> = std::sync::OnceLock::new();
     SKIN.get_or_init(|| {
-        let path = std::env::var_os("HORIZON_OFFLINE_SKIN").filter(|p| !p.is_empty())?;
+        let path = std::env::var_os("HYPER_HORIZON_SKIN_PATH")
+            .or_else(|| std::env::var_os("HORIZON_OFFLINE_SKIN"))
+            .filter(|p| !p.is_empty())?;
         let model = std::env::var("HORIZON_OFFLINE_SKIN_MODEL").unwrap_or_default();
         read_offline_skin(std::path::Path::new(&path), &model)
             .inspect_err(|e| eprintln!("Horizon: no offline skin ({}): {e}", path.display()))

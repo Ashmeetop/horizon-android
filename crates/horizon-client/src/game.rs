@@ -19843,7 +19843,7 @@ fn exit_app(events: &dyn event_loop::EventLoopCtl) {
         // DroidBridge embeds Horizon in its own Android process/task. End the event
         // loop here so Launcher::exiting saves the world, then android_main reaches
         // its existing embedded _exit(0) path and fully terminates :horizon.
-        if std::env::var_os("IRONBRIDGE_HORIZON_HOME").is_some() {
+        if std::env::var_os("HYPER_HORIZON_HOME").is_some() {
             events.exit();
         }
     }

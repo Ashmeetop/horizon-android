@@ -273,6 +273,15 @@ impl Ui {
                 &[JValue::Object(&attrs)],
             )?;
         }
+        if immersive {
+            let flags = 0x00000400 | 0x00000200; // FLAG_FULLSCREEN | FLAG_LAYOUT_NO_LIMITS
+            env.call_method(
+                &window,
+                "setFlags",
+                "(II)V",
+                &[JValue::Int(flags), JValue::Int(flags)],
+            )?;
+        }
         if sdk >= 30 {
             env.call_method(
                 &window,

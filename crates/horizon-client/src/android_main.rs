@@ -19,6 +19,31 @@ mod account;
 #[allow(dead_code)]
 #[path = "../../../launcher/src/browser.rs"]
 mod browser;
+
+pub mod backend {
+    pub const VERSION: &str = if crate::PUBLIC_BUILD {
+        "0.7.7"
+    } else {
+        "0.7.7-dev"
+    };
+    static HOME: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+    pub fn initialize(home: std::path::PathBuf) {
+        let _ = HOME.set(home);
+    }
+    pub fn game_home() -> std::path::PathBuf {
+        data_dir()
+    }
+    pub fn game_mod_api_level() -> Option<u32> {
+        Some(horizon_mods::api_level::LEVEL)
+    }
+    pub fn data_dir() -> std::path::PathBuf {
+        HOME.get().cloned().or_else(|| {
+            std::env::var_os("HYPER_HORIZON_HOME")
+                .map(std::path::PathBuf::from)
+                .or_else(|| std::env::var_os("HOME").map(std::path::PathBuf::from))
+        }).expect("android_main sets account home")
+    }
+}
 #[path = "android/dns.rs"]
 mod android_dns;
 #[path = "android/catalog.rs"]
@@ -76,26 +101,6 @@ mod shader_catalog;
 #[path = "../../../launcher/src/skins.rs"]
 mod skins;
 // The shared account protocol needs only the launcher's version and data path.
-mod backend {
-    pub const VERSION: &str = if crate::PUBLIC_BUILD {
-        "0.7.7"
-    } else {
-        "0.7.7-dev"
-    };
-    static HOME: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
-    pub fn initialize(home: std::path::PathBuf) {
-        let _ = HOME.set(home);
-    }
-    pub fn game_home() -> std::path::PathBuf {
-        data_dir()
-    }
-    pub fn game_mod_api_level() -> Option<u32> {
-        Some(horizon_mods::api_level::LEVEL)
-    }
-    pub fn data_dir() -> std::path::PathBuf {
-        HOME.get().expect("android_main sets account home").clone()
-    }
-}
 
 use std::cell::RefCell;
 pub(crate) fn keyboard_mouse_input() -> bool {
@@ -154,6 +159,8 @@ fn android_on_create(state: &winit::platform::android::activity::OnCreateState<'
     {
         log::error!("Android system keyboard initialization: {error}");
     }
+    horizon_client::android_runtime::configure_host_input_exclusive(true);
+    winit::platform::android::host_input::enable(true);
 }
 use winit::{
     event_loop::EventLoop,
@@ -237,6 +244,7 @@ fn android_main(app: AndroidApp) {
         log::error!("Android supplied no application data directory");
         return;
     };
+    horizon_client::backend::initialize(home.clone());
     backend::initialize(home.clone());
     if let Err(error) = diagnostics::initialize(&home, serde_json::json!({})) {
         log::error!("Cannot initialize local diagnostics: {error}");
@@ -271,20 +279,6 @@ fn android_main(app: AndroidApp) {
     horizon_client::crash::install(home.clone(), "client");
     exit_reports::install(&home);
     let _ = std::fs::remove_file(home.join("android-error.txt"));
-    if let Some(mut data) = engine_data {
-        let copied = (|| -> std::io::Result<()> {
-            let mut file = std::fs::File::create(home.join("engine-data.partial"))?;
-            std::io::copy(&mut data, &mut file)?;
-            drop(file);
-            std::fs::rename(
-                home.join("engine-data.partial"),
-                home.join("engine-data.zip"),
-            )
-        })();
-        if let Err(error) = copied {
-            log::error!("Cannot unpack engine data: {error}");
-        }
-    }
     if host_handoff::get().host_controls {
         // DroidBridge is the only Android input owner for this launch. Native controller,
         // keypad/touch input modes stay disabled; DroidBridge's mapped controls arrive through

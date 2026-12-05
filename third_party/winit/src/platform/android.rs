@@ -255,7 +255,7 @@ pub fn native_pointer_device(id: crate::event::DeviceId) -> bool {
 #[cfg(android_platform)]
 pub mod host_input {
     pub use crate::platform_impl::host_input::{
-        enable, enabled, menu_cursor, push, set_menu_capture, set_pointer_grabbed, HostInput,
+        enable, enabled, menu_cursor, pointer_grabbed, push, set_menu_capture, set_pointer_grabbed, HostInput,
         DEVICE_ID,
     };
 }

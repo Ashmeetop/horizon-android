@@ -17,10 +17,59 @@ import sys
 
 # Beside this script, also when Python was started without its folder on sys.path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import android_native_mods  # noqa: E402
-import android_notices  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
+
+try:
+    import android_native_mods  # noqa: E402
+except ImportError:
+    class DummyAndroidNativeMods:
+        REPORT = False
+        WORK = None
+
+        @staticmethod
+        def prepare(environment, run, sdk, exclude=None):
+            return ROOT, [], []
+
+        @staticmethod
+        def report_json():
+            return "{}"
+
+        @staticmethod
+        def blame(printed, native_bundles, workspace):
+            return []
+
+        @staticmethod
+        def left_out(mod_id, version, reason):
+            pass
+
+        @staticmethod
+        def reject(mod, reason):
+            pass
+
+        @staticmethod
+        def retry_exclusions(culprits):
+            return []
+
+        @staticmethod
+        def ensure_registry_index():
+            pass
+
+    android_native_mods = DummyAndroidNativeMods()
+
+try:
+    import android_notices  # noqa: E402
+except ImportError:
+    class DummyAndroidNotices:
+        @staticmethod
+        def write(output_path, root, workspace, environment, target, native_bundles, work_dir):
+            notices_src = root / 'THIRD_PARTY_NOTICES.md'
+            if notices_src.is_file():
+                shutil.copyfile(notices_src, output_path)
+            else:
+                output_path.write_text('# Third Party Notices\n', encoding='utf-8')
+
+    android_notices = DummyAndroidNotices()
 TARGETS = {'x86_64': 'x86_64-linux-android', 'arm64-v8a': 'aarch64-linux-android',
            'armeabi-v7a': 'armv7-linux-androideabi', 'x86': 'i686-linux-android'}
 
@@ -100,7 +149,7 @@ def generated_engine_file(name):
             'movement-properties.nbt', 'occlusion.nbt', 'player-float-ids.json',
             'registries.json', 'render-definitions.json'}
     return (name in {'biome-parameters/nether.json', 'biome-parameters/overworld.json',
-                    'worldgen/biome_parameters/nether.json', 'worldgen/biome_parameters/overworld.json'}
+                     'worldgen/biome_parameters/nether.json', 'worldgen/biome_parameters/overworld.json'}
             or (path.parts[:2] == ('worldgen', 'blocks') and path.name in {
                 'block-properties.nbt', 'cached-collision.nbt', 'cached-support.nbt',
                 'survival-rules.json', 'survival-extra-definitions.json', 'placement-definitions.json',
@@ -293,7 +342,7 @@ def main():
                     for mod in native_bundles:
                         android_native_mods.left_out(
                             mod.id, mod.version, 'the engine did not compile with the native mods and the '
-                            'build could not tell which one failed (the PC build log has the error)')
+                                                 'build could not tell which one failed (the PC build log has the error)')
                 # Keep the app building: the plain engine, from its own unchanged cache.
                 print('Building the engine without native mods instead '
                       '(set HORIZON_NATIVE_MODS_STRICT=1 to stop the build here).', flush=True)

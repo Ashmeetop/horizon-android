@@ -134,7 +134,7 @@ pub fn dimension_dir(world: &Path, dimension: &str) -> PathBuf {
 /// file lock for as long as the world is open, so two instances cannot share it.
 #[cfg(target_os = "android")]
 fn android_fallback_lock_path(world: &Path) -> Option<PathBuf> {
-    let lock_root = std::env::var_os("IRONBRIDGE_HORIZON_LOCK_DIR").map(PathBuf::from)?;
+    let lock_root = std::env::var_os("HYPER_HORIZON_LOCK_DIR").map(PathBuf::from)?;
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     world.to_string_lossy().hash(&mut hasher);
@@ -5954,7 +5954,7 @@ mod tests {
     fn session_lock_releases_while_a_descriptor_copy_lives() {
         let dir = std::env::temp_dir().join(format!("horizon-lock-copy-{}", std::process::id()));
         let lock = super::SessionLock::acquire(&dir).expect("first lock");
-        let copy = lock.0.try_clone().unwrap();
+        let copy = lock.file.try_clone().unwrap();
         drop(lock);
         assert!(super::SessionLock::acquire(&dir).is_ok());
         drop(copy);

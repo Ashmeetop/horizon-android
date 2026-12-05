@@ -27,9 +27,9 @@ use crate::window::{
     WindowButtons, WindowLevel,
 };
 
-pub(crate) mod host_input;
 mod keycodes;
 mod mouse_state;
+pub(crate) mod host_input;
 
 static POINTER_DEVICES: Mutex<Vec<i32>> = Mutex::new(Vec::new());
 
@@ -67,6 +67,7 @@ fn host_modifiers(code: crate::keyboard::KeyCode, pressed: bool) -> crate::keybo
 pub(crate) fn pointer_device(id: i32) -> bool {
     POINTER_DEVICES.lock().unwrap().contains(&id)
 }
+#[allow(dead_code)]
 fn register_pointer_device(id: i32) {
     let mut devices = POINTER_DEVICES.lock().unwrap();
     if !devices.contains(&id) {

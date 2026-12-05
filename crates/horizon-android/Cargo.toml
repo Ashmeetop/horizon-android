@@ -76,6 +76,7 @@ default = ["mods", "audio"]
 audio = ["horizon-client/audio"]
 controllers = []
 mods = ["horizon-client/mods", "horizon-mods/runtime"]
+public = ["horizon-client/public"]
 
 [lints]
 workspace = true

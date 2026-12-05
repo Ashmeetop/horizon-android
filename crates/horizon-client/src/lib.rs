@@ -167,6 +167,33 @@ pub use horizon_items::random_sequences;
 
 pub use horizon_client_render::{android_gamepad, android_runtime, file_lock, keypad, touch};
 
+pub const PUBLIC_B: bool = cfg!(feature = "public");
+
+pub mod backend {
+    pub const VERSION: &str = if crate::PUBLIC_B {
+        "0.7.7"
+    } else {
+        "0.7.7-dev"
+    };
+    static HOME: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+    pub fn initialize(home: std::path::PathBuf) {
+        let _ = HOME.set(home);
+    }
+    pub fn game_home() -> std::path::PathBuf {
+        data_dir()
+    }
+    pub fn game_mod_api_level() -> Option<u32> {
+        Some(horizon_mods::api_level::LEVEL)
+    }
+    pub fn data_dir() -> std::path::PathBuf {
+        HOME.get().cloned().or_else(|| {
+            std::env::var_os("HYPER_HORIZON_HOME")
+                .map(std::path::PathBuf::from)
+                .or_else(|| std::env::var_os("HOME").map(std::path::PathBuf::from))
+        }).expect("android_main sets account home")
+    }
+}
+
 #[cfg(test)]
 #[path = "android/device_preferences.rs"]
 mod android_device_preferences;

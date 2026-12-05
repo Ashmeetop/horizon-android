@@ -428,7 +428,17 @@ impl Launcher {
                     .join(horizon_core::VANILLA_VERSION),
                 game_home,
                 session_file: self.prepared_session.take(),
-                offline_name: crate::catalog::truncate_player_name(&self.catalog.config.name),
+                offline_name: {
+                    let cfg_name = self.catalog.config.name.trim();
+                    if cfg_name.is_empty() {
+                        crate::account::Accounts::load()
+                            .selected()
+                            .map(|a| a.name.clone())
+                            .unwrap_or_else(|| "Player".into())
+                    } else {
+                        crate::catalog::truncate_player_name(cfg_name)
+                    }
+                },
                 server: self.catalog.config.server.clone(),
                 control_socket: (!crate::PUBLIC_BUILD).then(|| self.home.join("control.json")),
                 extra_arguments,
@@ -454,7 +464,7 @@ impl Launcher {
         } else {
             if !self.home.join("engine-data.zip").is_file() {
                 return Err(
-                    "This APK is missing its engine data. Install a complete build.".into(),
+                    "This APK is missing its engine data. Install via HorizonInstaller.".into(),
                 );
             }
             self.error = None;
